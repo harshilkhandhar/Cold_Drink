@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Manglam Sharbat — Good Sharbat for Good Moments</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&family=Playfair+Display:ital,wght@0,700;0,900;1,400&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --cream:   #faf7f2;
+  --warm:    #f0ebe0;
+  --sand:    #e8e0d0;
+  --gold:    #c9a84c;
+  --gold-lt: #e8c97a;
+  --ink:     #1a150e;
+  --brown:   #5c4a2a;
+  --muted:   #8a7a62;
+  --nav-h:   72px;
+  --r:       16px;
+}
+html { scroll-behavior:smooth; }
+body {
+  background:var(--cream); color:var(--ink);
+  font-family:'DM Sans',sans-serif; font-weight:300;
+  overflow-x:hidden; cursor:none;
+}
+
+/* CURSOR */
+.cur-dot { position:fixed;z-index:9999;width:8px;height:8px;border-radius:50%;background:var(--gold);pointer-events:none;transform:translate(-50%,-50%); }
+.cur-ring { position:fixed;z-index:9998;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--gold);pointer-events:none;transform:translate(-50%,-50%);opacity:.5; }
+
+/* CANVAS */
+#bg { position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5; }
+
+/* NAV */
+nav {
+  position:fixed;top:0;left:0;right:0;z-index:200;height:var(--nav-h);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 clamp(20px,6vw,72px);
+  background:rgba(250,247,242,.9);backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(201,168,76,.18);
+}
+.nav-logo {
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.45rem;font-weight:600;letter-spacing:4px;
+  color:var(--ink);text-decoration:none;text-transform:uppercase;
+}
+.nav-logo em { font-style:italic;color:var(--gold);font-weight:300; }
+.nav-links { display:flex;gap:clamp(24px,3vw,44px);list-style:none; }
+.nav-links a {
+  font-size:.72rem;letter-spacing:2.5px;text-transform:uppercase;
+  color:var(--brown);text-decoration:none;
+  position:relative;padding-bottom:3px;transition:color .3s;
+}
+.nav-links a::after {
+  content:'';position:absolute;bottom:0;left:0;right:100%;
+  height:1px;background:var(--gold);
+  transition:right .35s cubic-bezier(.4,0,.2,1);
+}
+.nav-links a:hover { color:var(--gold); }
+.nav-links a:hover::after { right:0; }
+
+/* Hamburger */
+.hamburger { display:none;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:4px; }
+.hamburger span { display:block;width:24px;height:1.5px;background:var(--ink);transition:transform .3s,opacity .3s; }
+.hamburger.open span:nth-child(1) { transform:translateY(6.5px) rotate(45deg); }
+.hamburger.open span:nth-child(2) { opacity:0; }
+.hamburger.open span:nth-child(3) { transform:translateY(-6.5px) rotate(-45deg); }
+.mobile-menu {
+  display:none;position:fixed;inset:0;z-index:190;
+  background:var(--cream);flex-direction:column;
+  align-items:center;justify-content:center;gap:36px;
+  opacity:0;pointer-events:none;transition:opacity .35s;
+}
+.mobile-menu.open { opacity:1;pointer-events:all; }
+.mobile-menu a { font-family:'Cormorant Garamond',serif;font-size:2.8rem;color:var(--ink);text-decoration:none;letter-spacing:2px;transition:color .3s; }
+.mobile-menu a:hover { color:var(--gold); }
+
+/* HERO */
+#hero {
+  position:relative;z-index:1;min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;
+  padding:calc(var(--nav-h) + 40px) clamp(20px,8vw,120px) 80px;
+  overflow:hidden;
+}
+.hero-eyebrow {
+  font-size:.72rem;letter-spacing:5px;text-transform:uppercase;
+  color:var(--gold);margin-bottom:22px;
+  opacity:0;animation:fadeUp .8s .3s forwards;
+}
+.hero-h1 {
+  font-family:'Playfair Display',serif;
+  font-size:clamp(2.8rem,8vw,8.5rem);
+  font-weight:900;line-height:.92;color:var(--ink);
+  opacity:0;animation:fadeUp .9s .55s forwards;
+}
+.hero-h1 em { font-style:italic;font-weight:400;color:var(--gold);display:block; }
+.hero-tagline {
+  margin-top:22px;
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(1.2rem,2.5vw,1.7rem);
+  font-style:italic;color:var(--brown);letter-spacing:1px;
+  opacity:0;animation:fadeUp .9s .75s forwards;
+}
+.hero-sub {
+  margin-top:16px;max-width:560px;
+  font-size:.95rem;color:var(--muted);line-height:1.8;
+  opacity:0;animation:fadeUp .9s .95s forwards;
+}
+.hero-pills {
+  display:flex;gap:10px;flex-wrap:wrap;justify-content:center;
+  margin-top:24px;
+  opacity:0;animation:fadeUp .8s 1.1s forwards;
+}
+.hero-pill {
+  padding:6px 18px;border-radius:30px;
+  background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.3);
+  font-size:.72rem;letter-spacing:1.5px;color:var(--brown);
+}
+.hero-divider { width:1px;height:56px;background:var(--gold);margin:36px auto 0;opacity:0;animation:fadeUp .8s 1.2s forwards; }
+.hero-cta-row {
+  display:flex;gap:16px;margin-top:32px;flex-wrap:wrap;justify-content:center;
+  opacity:0;animation:fadeUp .8s 1.3s forwards;
+}
+.btn-primary {
+  padding:14px 36px;background:var(--gold);color:#fff;
+  font-size:.72rem;letter-spacing:3px;text-transform:uppercase;
+  text-decoration:none;border-radius:2px;
+  transition:background .3s,transform .25s,box-shadow .3s;display:inline-block;
+}
+.btn-primary:hover { background:var(--brown);transform:translateY(-3px);box-shadow:0 12px 32px rgba(92,74,42,.25); }
+.btn-ghost {
+  padding:13px 36px;border:1px solid var(--gold);color:var(--brown);
+  font-size:.72rem;letter-spacing:3px;text-transform:uppercase;
+  text-decoration:none;border-radius:2px;
+  transition:background .3s,color .3s,transform .25s;display:inline-block;
+}
+.btn-ghost:hover { background:var(--gold);color:#fff;transform:translateY(-3px); }
+.hero-blob { position:absolute;border-radius:50%;pointer-events:none; }
+.blob1 { width:clamp(200px,35vw,480px);height:clamp(200px,35vw,480px);top:-60px;right:-80px;background:radial-gradient(circle,rgba(201,168,76,.18) 0%,transparent 70%);animation:blobPulse 8s ease-in-out infinite; }
+.blob2 { width:clamp(160px,28vw,380px);height:clamp(160px,28vw,380px);bottom:40px;left:-60px;background:radial-gradient(circle,rgba(201,168,76,.12) 0%,transparent 70%);animation:blobPulse 10s ease-in-out 2s infinite; }
+@keyframes blobPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+@keyframes fadeUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+@keyframes gentleFloat { 0%,100%{transform:translateY(0) rotate(-2deg)} 50%{transform:translateY(-14px) rotate(2deg)} }
+
+/* SHARED */
+section { position:relative;z-index:1; }
+.gold-divider { position:relative;z-index:1;width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent); }
+.label-row { display:flex;align-items:center;gap:14px;margin-bottom:18px; }
+.label-line { flex:0 0 30px;height:1px;background:var(--gold); }
+.label-text { font-size:.63rem;letter-spacing:4px;text-transform:uppercase;color:var(--gold);font-weight:500; }
+.section-title { font-family:'Playfair Display',serif;font-size:clamp(2.2rem,5vw,4.8rem);font-weight:700;line-height:1.05;color:var(--ink); }
+.section-title em { font-style:italic;color:var(--gold); }
+.reveal { opacity:0;transform:translateY(32px);transition:opacity .75s cubic-bezier(.4,0,.2,1),transform .75s cubic-bezier(.4,0,.2,1); }
+.reveal.visible { opacity:1;transform:translateY(0); }
+
+/* MENU */
+#menu { background:var(--cream); }
+.menu-header {
+  text-align:center;
+  padding:100px clamp(20px,8vw,120px) 0;
+  margin-bottom:52px;
+}
+.purity-badge {
+  display:inline-flex;align-items:center;gap:8px;
+  margin-top:18px;padding:8px 22px;border-radius:30px;
+  background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.25);
+  font-size:.78rem;color:var(--brown);letter-spacing:.5px;
+}
+.purity-badge strong { color:var(--gold);font-weight:600; }
+
+/* Filter tabs */
+.filter-tabs { display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:28px; }
+.tab-btn {
+  padding:8px 22px;border-radius:40px;
+  border:1px solid var(--sand);background:transparent;color:var(--muted);
+  font-family:'DM Sans',sans-serif;font-size:.7rem;letter-spacing:1.5px;text-transform:uppercase;
+  cursor:pointer;transition:all .3s;
+}
+.tab-btn.active,.tab-btn:hover { background:var(--gold);border-color:var(--gold);color:#fff; }
+
+/* Featured banner */
+.featured-wrap {
+  margin:0 clamp(20px,8vw,120px) 52px;
+  border-radius:22px;overflow:hidden;
+  background:linear-gradient(135deg,#1a150e 0%,#2e200a 100%);
+  display:grid;grid-template-columns:1fr 1fr;
+  min-height:340px;position:relative;
+}
+.featured-wrap::before {
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 70% 50%,rgba(201,168,76,.18) 0%,transparent 65%);
+  pointer-events:none;
+}
+.featured-left { padding:clamp(30px,5vw,64px);display:flex;flex-direction:column;justify-content:center; }
+.featured-eyebrow { font-size:.63rem;letter-spacing:4px;text-transform:uppercase;color:var(--gold);margin-bottom:12px; }
+.featured-name { font-family:'Playfair Display',serif;font-size:clamp(1.8rem,4vw,3.4rem);font-weight:900;color:#fff;line-height:1;margin-bottom:10px; }
+.featured-name em { font-style:italic;color:var(--gold-lt); }
+.featured-desc { font-size:.88rem;color:rgba(250,247,242,.5);line-height:1.8;margin-bottom:20px;max-width:360px; }
+.featured-price { font-family:'Cormorant Garamond',serif;font-size:2.2rem;font-weight:600;color:var(--gold-lt); }
+.featured-price span { font-family:'DM Sans',sans-serif;font-size:.7rem;color:rgba(250,247,242,.35);display:block;margin-top:2px;letter-spacing:1px; }
+.featured-right { display:flex;align-items:center;justify-content:center;font-size:clamp(5rem,10vw,10rem);animation:gentleFloat 5s ease-in-out infinite;filter:drop-shadow(0 20px 60px rgba(201,168,76,.25)); }
+
+/* SIZE NOTE */
+.size-note {
+  text-align:center;
+  font-size:.72rem;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:20px;
+  padding:0 clamp(20px,8vw,120px);
+}
+.size-note span { color:var(--gold);font-weight:500; }
+
+/* Category section header */
+.cat-header {
+  padding:0 clamp(20px,8vw,120px);
+  margin-bottom:24px;margin-top:52px;
+  display:flex;align-items:center;gap:20px;
+}
+.cat-title {
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.4rem,2.5vw,2rem);font-weight:700;color:var(--ink);
+  white-space:nowrap;
+}
+.cat-title em { font-style:italic;color:var(--gold); }
+.cat-line { flex:1;height:1px;background:linear-gradient(90deg,var(--sand),transparent); }
+.cat-icon { font-size:1.6rem;flex-shrink:0; }
+
+/* Menu grid */
+.menu-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding:0 clamp(20px,8vw,120px) 20px; }
+.menu-grid.three-col { grid-template-columns:repeat(3,1fr); }
+
+.menu-card {
+  border-radius:var(--r);overflow:hidden;
+  background:#fff;border:1px solid rgba(232,224,208,.85);
+  transition:transform .42s cubic-bezier(.175,.885,.32,1.275),box-shadow .42s;
+}
+.menu-card:hover { transform:translateY(-8px);box-shadow:0 20px 50px rgba(92,74,42,.11),0 4px 12px rgba(92,74,42,.05); }
+
+.card-visual { height:160px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden; }
+.card-visual::after { content:'';position:absolute;bottom:0;left:0;right:0;height:44px;background:linear-gradient(to top,#fff,transparent); }
+.card-icon { font-size:4rem;animation:gentleFloat 4s ease-in-out infinite;filter:drop-shadow(0 6px 16px rgba(0,0,0,.06));position:relative;z-index:1; }
+.card-badge { position:absolute;top:11px;left:11px;z-index:2;padding:3px 10px;border-radius:20px;font-size:.56rem;letter-spacing:2px;text-transform:uppercase;font-weight:500; }
+
+.card-body { padding:16px 18px 20px; }
+.card-name { font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--ink);margin-bottom:4px; }
+.card-note { font-size:.75rem;color:var(--muted);line-height:1.55;margin-bottom:12px;min-height:22px; }
+.price-row { display:flex;align-items:baseline;gap:6px;padding-top:11px;border-top:1px solid var(--sand); }
+.price { font-family:'Cormorant Garamond',serif;font-size:1.7rem;font-weight:600;color:var(--gold);line-height:1; }
+.price-note { font-size:.68rem;color:var(--muted); }
+
+/* Bottom padding after last grid */
+.menu-end-pad { height:80px; }
+
+/* CONTACT */
+#contact { background:var(--warm); }
+.contact-wrap { padding:96px clamp(20px,8vw,120px) 100px; }
+.contact-intro { display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,7vw,100px);align-items:center;margin-bottom:60px; }
+.contact-intro-text p { font-size:1rem;color:var(--brown);line-height:1.85;margin-top:20px; }
+
+/* Owner card */
+.owner-card {
+  background:#fff;border:1px solid var(--sand);border-radius:22px;
+  padding:36px;display:flex;align-items:center;gap:24px;
+  box-shadow:0 16px 48px rgba(92,74,42,.1);
+  transition:transform .35s,box-shadow .35s;
+}
+.owner-card:hover { transform:translateY(-6px);box-shadow:0 28px 64px rgba(92,74,42,.15); }
+.owner-avatar {
+  width:80px;height:80px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,#2e200a,#1a150e);
+  display:flex;align-items:center;justify-content:center;font-size:2.4rem;
+  box-shadow:0 8px 28px rgba(201,168,76,.25);border:3px solid var(--gold-lt);
+}
+.owner-name { font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:var(--ink);margin-bottom:3px; }
+.owner-title { font-size:.65rem;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);margin-bottom:10px; }
+.owner-bio { font-size:.83rem;color:var(--muted);line-height:1.65; }
+
+/* Info cards */
+.info-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:20px; }
+.info-card {
+  background:#fff;border:1px solid var(--sand);border-radius:18px;
+  padding:32px 28px;
+  transition:transform .35s,box-shadow .35s,border-color .3s;
+  position:relative;overflow:hidden;
+}
+.info-card::before {
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--gold),var(--gold-lt));
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .4s cubic-bezier(.4,0,.2,1);
+}
+.info-card:hover { transform:translateY(-6px);box-shadow:0 20px 52px rgba(92,74,42,.12);border-color:rgba(201,168,76,.3); }
+.info-card:hover::before { transform:scaleX(1); }
+.info-icon { width:48px;height:48px;border-radius:12px;background:var(--warm);display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:18px; }
+.info-label { font-size:.6rem;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);font-weight:500;margin-bottom:10px; }
+
+/* Multiple persons in phone card */
+.contact-persons { display:flex;flex-direction:column;gap:14px; }
+.contact-person { display:flex;flex-direction:column;gap:2px; }
+.person-name { font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;color:var(--ink); }
+.person-number { font-family:'Cormorant Garamond',serif;font-size:1.55rem;font-weight:600;color:var(--gold);letter-spacing:.5px; }
+.person-number a { color:inherit;text-decoration:none; }
+.person-number a:hover { color:var(--brown); }
+
+.info-value { font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:700;color:var(--ink);line-height:1.45;margin-bottom:4px; }
+.info-sub { font-size:.8rem;color:var(--muted);line-height:1.65; }
+.person-divider { height:1px;background:var(--sand);margin:4px 0; }
+
+/* FOOTER */
+footer { position:relative;z-index:1;background:var(--ink);padding:52px clamp(20px,8vw,120px) 36px; }
+.footer-inner { display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:22px; }
+.footer-logo { font-family:'Cormorant Garamond',serif;font-size:1.7rem;font-weight:600;letter-spacing:4px;color:var(--cream);text-decoration:none;text-transform:uppercase; }
+.footer-logo em { font-style:italic;color:var(--gold); }
+.footer-links { display:flex;gap:20px;list-style:none; }
+.footer-links a { font-size:.68rem;letter-spacing:2px;text-transform:uppercase;color:rgba(250,247,242,.4);text-decoration:none;transition:color .3s; }
+.footer-links a:hover { color:var(--gold); }
+.footer-copy { font-size:.68rem;letter-spacing:1px;color:rgba(250,247,242,.28); }
+
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:var(--cream); }
+::-webkit-scrollbar-thumb { background:var(--gold);border-radius:3px; }
+
+/* RESPONSIVE */
+@media (max-width:1100px) { .menu-grid { grid-template-columns:repeat(3,1fr); } .menu-grid.three-col { grid-template-columns:repeat(3,1fr); } }
+@media (max-width:900px) {
+  .menu-grid { grid-template-columns:repeat(2,1fr); }
+  .menu-grid.three-col { grid-template-columns:repeat(2,1fr); }
+  .contact-intro { grid-template-columns:1fr; }
+  .featured-wrap { grid-template-columns:1fr; }
+  .featured-right { height:140px;font-size:5rem; }
+}
+@media (max-width:600px) {
+  :root { --nav-h:60px; }
+  .nav-links { display:none; }
+  .hamburger { display:flex; }
+  .mobile-menu { display:flex; }
+  .cur-dot,.cur-ring { display:none; }
+  body { cursor:auto; }
+  .menu-grid { grid-template-columns:1fr 1fr;gap:14px; }
+  .menu-grid.three-col { grid-template-columns:1fr 1fr; }
+  .info-grid { grid-template-columns:1fr; }
+  .owner-card { flex-direction:column;text-align:center; }
+  .hero-cta-row { flex-direction:column;align-items:center; }
+  .btn-primary,.btn-ghost { width:200px;text-align:center; }
+  .footer-inner { flex-direction:column;align-items:flex-start; }
+  .featured-left { padding:26px 20px; }
+}
+@media (max-width:400px) {
+  .menu-grid { grid-template-columns:1fr; }
+  .menu-grid.three-col { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="cur-dot" id="curDot"></div>
+<div class="cur-ring" id="curRing"></div>
+<canvas id="bg"></canvas>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">Manglam <em>Sharbat</em></a>
+  <ul class="nav-links">
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#menu" class="mob-link">Menu</a>
+  <a href="#contact" class="mob-link">Contact</a>
+</div>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-blob blob1"></div>
+  <div class="hero-blob blob2"></div>
+  <p class="hero-eyebrow">☀️ Summer is here — stay cool &amp; refreshed</p>
+  <h1 class="hero-h1">Manglam<em>Sharbat</em></h1>
+  <p class="hero-tagline">"Good Sharbat for Good Moments"</p>
+  <p class="hero-sub">In the scorching summer heat, enjoy freshness and cooling with our special summer hydrating drinks. Pure sugar — No saccharin. 💧 Pure. Natural. Refreshing.</p>
+  <div class="hero-pills">
+    <span class="hero-pill">💧 Water &amp; Soda Based</span>
+    <span class="hero-pill">🥛 Milk &amp; Lassi Based</span>
+    <span class="hero-pill">✅ Pure Sugar Only</span>
+    <span class="hero-pill">❌ No Saccharin</span>
+  </div>
+  <div class="hero-divider"></div>
+  <div class="hero-cta-row">
+    <a href="#menu" class="btn-primary">See Our Menu</a>
+    <a href="#contact" class="btn-ghost">Contact Us</a>
+  </div>
+</section>
+
+<div class="gold-divider"></div>
+
+<!-- MENU -->
+<section id="menu">
+  <div class="menu-header reveal">
+    <div class="label-row" style="justify-content:center">
+      <div class="label-line"></div>
+      <span class="label-text">Our Drinks</span>
+      <div class="label-line"></div>
+    </div>
+    <h2 class="section-title">Our <em>Special Menu</em></h2>
+    <div class="purity-badge">✅ <strong>Pure Sugar</strong> &nbsp;·&nbsp; ❌ No Saccharin &nbsp;·&nbsp; 🌿 100% Natural Flavours</div>
+    <div class="filter-tabs" id="filterTabs">
+      <button class="tab-btn active" data-filter="all">All Drinks</button>
+      <button class="tab-btn" data-filter="water">Water / Soda</button>
+      <button class="tab-btn" data-filter="milk">Milk / Lassi</button>
+      <button class="tab-btn" data-filter="special">Special</button>
+      <button class="tab-btn" data-filter="new">New in House</button>
+    </div>
+  </div>
+
+  <!-- Featured -->
+  <div class="featured-wrap reveal">
+    <div class="featured-left">
+      <p class="featured-eyebrow">⭐ Special Selection · 750 ml</p>
+      <h3 class="featured-name">Real Kesar<br><em>Sharbat</em></h3>
+      <p class="featured-desc">Our crown jewel — made with real hand-picked saffron strands. Rich, aromatic, and deeply satisfying. A sip of pure luxury.</p>
+      <div class="featured-price">₹170<span>per glass · 750 ml</span></div>
+    </div>
+    <div class="featured-right">🌸</div>
+  </div>
+
+  <p class="size-note reveal">All drinks served in <span>750 ml</span> glasses</p>
+
+  <!-- ── SPECIAL SELECTION ── -->
+  <div class="cat-header reveal">
+    <span class="cat-icon">⭐</span>
+    <div class="cat-title"><em>Special</em> Selection</div>
+    <div class="cat-line"></div>
+  </div>
+  <div class="menu-grid reveal" id="menuGrid">
+
+    <div class="menu-card" data-cat="special">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fff8e6,#ffedb3)">
+        <span class="card-badge" style="background:rgba(200,140,0,.14);color:#7a5200">Premium</span>
+        <div class="card-icon">🌸</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Real Kesar</div>
+        <p class="card-note">Made with real saffron strands. Rich &amp; aromatic.</p>
+        <div class="price-row"><span class="price">₹170</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="special">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fff5f0,#ffddd0)">
+        <span class="card-badge" style="background:rgba(200,80,30,.12);color:#7a2c08">Special</span>
+        <div class="card-icon">🍮</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Mawa Malai</div>
+        <p class="card-note">Creamy mawa &amp; malai blend. Indulgently rich.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="special">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fff0f8,#ffd6ec)">
+        <span class="card-badge" style="background:rgba(180,40,100,.1);color:#8c1040">Classic</span>
+        <div class="card-icon">🍧</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Rajbhog</div>
+        <p class="card-note">A classic festive flavour. Sweet &amp; satisfying.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="special">
+      <div class="card-visual" style="background:linear-gradient(145deg,#f0fff4,#c8f5d8)">
+        <span class="card-badge" style="background:rgba(0,160,80,.1);color:#005c28">Tropical</span>
+        <div class="card-icon">🥥</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Pina Colada</div>
+        <p class="card-note">Pineapple &amp; coconut. A tropical escape.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="special">
+      <div class="card-visual" style="background:linear-gradient(145deg,#edfff4,#b8f0cc)">
+        <span class="card-badge" style="background:rgba(0,140,60,.1);color:#005428">Raw</span>
+        <div class="card-icon">🥭</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Kachha Aam</div>
+        <p class="card-note">Tangy raw mango. Summer&#39;s most loved cooler.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── BEST SELLERS ── -->
+  <div class="cat-header reveal" style="margin-top:44px">
+    <span class="cat-icon">🔥</span>
+    <div class="cat-title"><em>Best</em> Sellers</div>
+    <div class="cat-line"></div>
+  </div>
+  <div class="menu-grid reveal">
+
+    <div class="menu-card" data-cat="special">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fffbe6,#ffedb3)">
+        <span class="card-badge" style="background:rgba(180,120,0,.12);color:#6e4800">🔥 Top Pick</span>
+        <div class="card-icon">🫚</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Jeera Masala</div>
+        <p class="card-note">Cumin &amp; black pepper spiced soda. Bold &amp; zingy.</p>
+        <div class="price-row"><span class="price">₹150</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="special">
+      <div class="card-visual" style="background:linear-gradient(145deg,#f5fff0,#d0f5c0)">
+        <span class="card-badge" style="background:rgba(0,140,40,.1);color:#005418">🔥 Loved</span>
+        <div class="card-icon">🌿</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Variyali</div>
+        <p class="card-note">Fennel &amp; elaichi. Cool, fragrant &amp; refreshing.</p>
+        <div class="price-row"><span class="price">₹150</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="water">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fff0f8,#ffd6ec)">
+        <span class="card-badge" style="background:rgba(180,40,120,.1);color:#8c0850">Floral</span>
+        <div class="card-icon">🌹</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Rose</div>
+        <p class="card-note">Classic rose sharbat. Delicate, sweet &amp; cooling.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="milk">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fff8f0,#ffe5c2)">
+        <span class="card-badge" style="background:rgba(160,80,0,.12);color:#6e3000">Creamy</span>
+        <div class="card-icon">🍫</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Chocolate</div>
+        <p class="card-note">Rich milk-based chocolate sharbat. Crowd favourite.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="water">
+      <div class="card-visual" style="background:linear-gradient(145deg,#f0f8ff,#c0dfff)">
+        <span class="card-badge" style="background:rgba(0,80,180,.1);color:#003878">Tangy</span>
+        <div class="card-icon">🫐</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Kala Khatta</div>
+        <p class="card-note">Dark berry flavour with tangy tamarind notes.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="water">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fff8e6,#ffedb3)">
+        <span class="card-badge" style="background:rgba(180,120,0,.12);color:#6e4800">Citrus</span>
+        <div class="card-icon">🍊</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Orange</div>
+        <p class="card-note">Bright &amp; zesty orange sharbat. Instantly refreshing.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── WATER / SODA BASED ── -->
+  <div class="cat-header reveal" style="margin-top:44px">
+    <span class="cat-icon">💧</span>
+    <div class="cat-title"><em>Water</em> &amp; Soda Based</div>
+    <div class="cat-line"></div>
+  </div>
+  <div class="menu-grid reveal">
+
+    <div class="menu-card" data-cat="water">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fff8e6,#ffedb3)">
+        <div class="card-icon">🥭</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Mango</div>
+        <p class="card-note">Sun-ripe mango. Pure summer in a glass.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="water">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fef8e6,#fce89e)">
+        <div class="card-icon">🍍</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Pineapple</div>
+        <p class="card-note">Tropical pineapple. Sweet, tangy &amp; cooling.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="water">
+      <div class="card-visual" style="background:linear-gradient(145deg,#f0fff4,#c8f5d4)">
+        <div class="card-icon">🌿</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Fennel</div>
+        <p class="card-note">Contains fennel powder. Cool &amp; digestive.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="water">
+      <div class="card-visual" style="background:linear-gradient(145deg,#f0f8ff,#c0e8ff)">
+        <div class="card-icon">🫧</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Masala Soda</div>
+        <p class="card-note">Cumin &amp; black pepper powder. Sparkling &amp; spiced.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="water">
+      <div class="card-visual" style="background:linear-gradient(145deg,#edfff1,#c8f5d0)">
+        <div class="card-icon">🫙</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Raw Mango Panna</div>
+        <p class="card-note">Classic Indian summer staple. Tangy &amp; refreshing.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── MILK / LASSI BASED ── -->
+  <div class="cat-header reveal" style="margin-top:44px">
+    <span class="cat-icon">🥛</span>
+    <div class="cat-title"><em>Milk</em> &amp; Lassi Based</div>
+    <div class="cat-line"></div>
+  </div>
+  <div class="menu-grid reveal">
+
+    <div class="menu-card" data-cat="milk">
+      <div class="card-visual" style="background:linear-gradient(145deg,#f5fff0,#d0f5c0)">
+        <div class="card-icon">🌱</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Khus</div>
+        <p class="card-note">Earthy vetiver root. Deeply cooling &amp; calming.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="milk">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fff8f0,#ffe5c2)">
+        <div class="card-icon">🦋</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Butterscotch</div>
+        <p class="card-note">Caramel butterscotch in creamy milk. Indulgent.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="milk">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fff0f8,#ffd6ec)">
+        <div class="card-icon">🌹</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Shahi Rose</div>
+        <p class="card-note">Royal rose &amp; milk blend. Fragrant &amp; luxurious.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── NEW IN THE HOUSE ── -->
+  <div class="cat-header reveal" style="margin-top:44px">
+    <span class="cat-icon">✨</span>
+    <div class="cat-title"><em>New</em> in the House</div>
+    <div class="cat-line"></div>
+  </div>
+  <div class="menu-grid reveal">
+
+    <div class="menu-card" data-cat="new">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fef8e6,#fce89e)">
+        <span class="card-badge" style="background:rgba(180,120,0,.12);color:#6e4800">New ✨</span>
+        <div class="card-icon">🍍</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Pineapple</div>
+        <p class="card-note">Tropical sweetness. Freshly introduced.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="new">
+      <div class="card-visual" style="background:linear-gradient(145deg,#f8f8f8,#e8e8e8)">
+        <span class="card-badge" style="background:rgba(80,80,80,.1);color:#404040">New ✨</span>
+        <div class="card-icon">🍦</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Vanilla</div>
+        <p class="card-note">Smooth &amp; classic vanilla. Creamy delight.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="new">
+      <div class="card-visual" style="background:linear-gradient(145deg,#edfff1,#b8f0cc)">
+        <span class="card-badge" style="background:rgba(0,140,50,.1);color:#005420">New ✨</span>
+        <div class="card-icon">🍏</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Green Apple</div>
+        <p class="card-note">Crisp, tart &amp; refreshingly light.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="new">
+      <div class="card-visual" style="background:linear-gradient(145deg,#f0f4ff,#c8d8ff)">
+        <span class="card-badge" style="background:rgba(60,80,200,.1);color:#1e2878">New ✨</span>
+        <div class="card-icon">🫐</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Blue Berry</div>
+        <p class="card-note">Sweet blueberry burst. Vibrant &amp; antioxidant-rich.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="new">
+      <div class="card-visual" style="background:linear-gradient(145deg,#fff8e6,#ffedb3)">
+        <span class="card-badge" style="background:rgba(200,120,0,.12);color:#7a4800">New ✨</span>
+        <div class="card-icon">🥭</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Mango</div>
+        <p class="card-note">Summer's favourite. Juicy &amp; ripe.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+    <div class="menu-card" data-cat="new">
+      <div class="card-visual" style="background:linear-gradient(145deg,#f5fff0,#d0f5c0)">
+        <span class="card-badge" style="background:rgba(0,130,50,.1);color:#005020">New ✨</span>
+        <div class="card-icon">🌱</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">Khus</div>
+        <p class="card-note">Vetiver root. Deeply cooling &amp; earthy.</p>
+        <div class="price-row"><span class="price">₹120</span><span class="price-note">/ 750 ml</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="menu-end-pad"></div>
+</section>
+
+<div class="gold-divider"></div>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-wrap">
+
+    <div class="reveal" style="margin-bottom:52px">
+      <div class="label-row">
+        <div class="label-line"></div>
+        <span class="label-text">Reach Us</span>
+      </div>
+      <h2 class="section-title">Contact <em>Us</em></h2>
+    </div>
+
+    <div class="contact-intro">
+      <div class="contact-intro-text reveal">
+        <p>Craving a cold sharbat? Come visit us or give us a call. We're right here in your city, ready to cool you down with nature's finest flavours.</p>
+        <p style="margin-top:14px">🔥 Try now and enjoy the taste of refreshing sherbet!</p>
+      </div>
+      <div class="owner-card reveal">
+        <div class="owner-avatar">🥤</div>
+        <div>
+          <div class="owner-name">Manglam Sharbat</div>
+          <div class="owner-title">Artisan Sharbat Makers</div>
+          <p class="owner-bio">Pure sugar, real ingredients, zero saccharin. Every glass is made with care and served with love since day one.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info cards: Phone + Address only -->
+    <div class="info-grid">
+
+      <div class="info-card reveal">
+        <div class="info-icon">📞</div>
+        <div class="info-label">Call Us</div>
+        <div class="contact-persons">
+          <div class="contact-person">
+            <div class="person-name">Snehal Maniyar</div>
+            <div class="person-number"><a href="tel:9824290799">98242 90799</a></div>
+          </div>
+          <div class="person-divider"></div>
+          <div class="contact-person">
+            <div class="person-name">Jagruti Maniyar</div>
+            <div class="person-number"><a href="tel:8401897155">84018 97155</a></div>
+          </div>
+          <div class="person-divider"></div>
+          <div class="contact-person">
+            <div class="person-name">Rachayita Sheth</div>
+            <div class="person-number"><a href="tel:9824874899">98248 74899</a></div>
+            <div class="person-number" style="font-size:1.3rem"><a href="tel:9276834917">92768 34917</a></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card reveal">
+        <div class="info-icon">📍</div>
+        <div class="info-label">Visit Us</div>
+        <div class="info-value">Manglam Sharbat</div>
+        <div class="info-sub">
+          Gujarat, India<br><br>
+          Come find us at your nearest location —<br>
+          we're always nearby when the summer heat strikes! ☀️
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <a href="#" class="footer-logo">Manglam <em>Sharbat</em></a>
+    <ul class="footer-links">
+      <li><a href="#menu">Menu</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <p class="footer-copy">© 2025 Manglam Sharbat — Good Sharbat for Good Moments ☀️</p>
+  </div>
+</footer>
+
+<script>
+/* CURSOR */
+const dot=document.getElementById('curDot'),ring=document.getElementById('curRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;dot.style.left=mx+'px';dot.style.top=my+'px';});
+(function ar(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(ar);})();
+
+/* HAMBURGER */
+const ham=document.getElementById('hamburger'),mob=document.getElementById('mobileMenu');
+ham.addEventListener('click',()=>{ham.classList.toggle('open');mob.classList.toggle('open');});
+document.querySelectorAll('.mob-link').forEach(a=>a.addEventListener('click',()=>{ham.classList.remove('open');mob.classList.remove('open');}));
+
+/* SCROLL REVEAL */
+const revs=document.querySelectorAll('.reveal');
+const ro=new IntersectionObserver(entries=>{
+  entries.forEach((e,i)=>{if(e.isIntersecting){setTimeout(()=>e.target.classList.add('visible'),i*35);ro.unobserve(e.target);}});
+},{threshold:.07,rootMargin:'0px 0px -20px 0px'});
+revs.forEach(el=>ro.observe(el));
+
+/* FILTER TABS — show/hide by data-cat */
+const tabs=document.querySelectorAll('.tab-btn');
+const cards=document.querySelectorAll('.menu-card');
+tabs.forEach(btn=>btn.addEventListener('click',()=>{
+  tabs.forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  const f=btn.dataset.filter;
+  cards.forEach(c=>{
+    const show=f==='all'||c.dataset.cat===f;
+    c.style.transition='opacity .36s,transform .36s';
+    if(show){c.style.opacity='1';c.style.transform='';c.style.pointerEvents='';}
+    else{c.style.opacity='0';c.style.transform='scale(.95)';c.style.pointerEvents='none';}
+  });
+}));
+
+/* THREE.JS BACKGROUND */
+const cv=document.getElementById('bg');
+const ren=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));
+ren.setSize(innerWidth,innerHeight);
+const sc=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,80);
+cam.position.z=6;
+const orbs=[];
+const cols=[0xc9a84c,0xe8c97a,0x8a7a62,0xd4b896,0xf0d8a8];
+for(let i=0;i<28;i++){
+  const g=new THREE.SphereGeometry(Math.random()*.5+.08,10,10);
+  const m=new THREE.MeshBasicMaterial({color:cols[i%cols.length],transparent:true,opacity:Math.random()*.042+.016});
+  const ms=new THREE.Mesh(g,m);
+  ms.position.set((Math.random()-.5)*18,(Math.random()-.5)*12,(Math.random()-.5)*4);
+  ms.userData={offset:Math.random()*Math.PI*2};
+  sc.add(ms);orbs.push(ms);
+}
+const gGeo=new THREE.PlaneGeometry(26,26,20,20);
+const gMat=new THREE.MeshBasicMaterial({color:0xc9a84c,wireframe:true,transparent:true,opacity:.02});
+const gMesh=new THREE.Mesh(gGeo,gMat);
+gMesh.rotation.x=-Math.PI/2.4;gMesh.position.y=-5;sc.add(gMesh);
+let t=0;
+(function loop(){
+  t+=.007;
+  orbs.forEach(o=>{o.position.y+=Math.sin(t+o.userData.offset)*.003;o.position.x+=Math.cos(t*.55+o.userData.offset)*.002;o.rotation.y+=.003;});
+  const p=gGeo.attributes.position;
+  for(let i=0;i<p.count;i++) p.setZ(i,Math.sin(p.getX(i)*.38+t)*.15+Math.cos(p.getY(i)*.32+t*.55)*.1);
+  p.needsUpdate=true;
+  ren.render(sc,cam);
+  requestAnimationFrame(loop);
+})();
+window.addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
+window.addEventListener('scroll',()=>{cv.style.transform=`translateY(${scrollY*.08}px)`;});
+</script>
+</body>
+</html>
